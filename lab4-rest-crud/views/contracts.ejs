@@ -1,0 +1,42 @@
+<%- include("partials/header") %>
+<p><a class="button" href="/add-contract">+ Додати договір</a></p>
+<p id="message" class="message" hidden></p>
+<table>
+  <tr><th>id</th><th>Фірма-клієнт</th><th>Вид договору</th><th>Термін дії</th><th>Статус</th><th></th></tr>
+  <% contracts.forEach((contract) => { %>
+    <tr id="row-<%= contract.id %>">
+      <td><%= contract.id %></td>
+      <td><%= contract.clientCompany %></td>
+      <td><%= contract.contractType %></td>
+      <td><%= contract.startDate %> — <%= contract.endDate %></td>
+      <td><% if (isActive(contract)) { %><span class="badge ok">діє</span><% } else { %><span class="badge">не діє</span><% } %></td>
+      <td class="actions">
+        <a class="button secondary" href="/edit/<%= contract.id %>">Редагувати</a>
+        <button class="danger" data-delete="<%= contract.id %>" data-name="<%= contract.clientCompany %>">Видалити</button>
+      </td>
+    </tr>
+  <% }) %>
+</table>
+<% if (contracts.length === 0) { %><p>Договорів немає.</p><% } %>
+<script>
+  document.querySelectorAll("[data-delete]").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const { delete: id, name } = button.dataset;
+      if (!confirm(`Видалити договір з «${name}»?`)) return;
+
+      const response = await fetch(`/api/contracts/${id}`, { method: "DELETE" });
+      const data = await response.json();
+      const message = document.querySelector("#message");
+      message.hidden = false;
+      if (!response.ok) {
+        message.textContent = data.error;
+        message.className = "message error";
+        return;
+      }
+      document.querySelector(`#row-${id}`).remove();
+      message.textContent = `Договір «${data.clientCompany}» видалено`;
+      message.className = "message";
+    });
+  });
+</script>
+<%- include("partials/footer") %>

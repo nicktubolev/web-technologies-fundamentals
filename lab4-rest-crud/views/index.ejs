@@ -1,0 +1,16 @@
+<%- include("partials/header") %>
+<p>REST API на Node.js та Express для керування базою даних договорів (варіант 16): назва фірми-клієнта, вид договору, термін дії.</p>
+<div class="cards">
+  <div class="card"><b><%= total %></b><span>договорів у БД</span></div>
+  <div class="card"><b><%= active %></b><span>діють сьогодні</span></div>
+</div>
+<h2>REST API</h2>
+<table>
+  <tr><th>Метод</th><th>Шлях</th><th>Дія</th></tr>
+  <tr><td>GET</td><td><a href="/api/contracts">/api/contracts</a></td><td>Усі договори</td></tr>
+  <tr><td>GET</td><td><a href="/api/contracts/1">/api/contracts/:id</a></td><td>Один договір</td></tr>
+  <tr><td>POST</td><td>/api/contracts</td><td>Додати</td></tr>
+  <tr><td>PUT</td><td>/api/contracts/:id</td><td>Редагувати</td></tr>
+  <tr><td>DELETE</td><td>/api/contracts/:id</td><td>Видалити</td></tr>
+</table>
+<%- include("partials/footer") %>

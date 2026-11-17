@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JWT авторизація — ЛР2</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #f2f4f7; color: #1d2433; }
+    header { padding: 14px 20px; background: #1f3b73; color: #fff; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    section { background: #fff; border-radius: 10px; padding: 18px; box-shadow: 0 1px 3px #0001; }
+    h2 { margin: 0 0 12px; font-size: 17px; }
+    form { display: flex; flex-direction: column; gap: 8px; }
+    input, select { padding: 9px; border: 1px solid #c4cad4; border-radius: 6px; font: inherit; }
+    button { padding: 9px 14px; border: 0; border-radius: 6px; background: #1f3b73; color: #fff; font: inherit; cursor: pointer; }
+    button.secondary { background: #e4e8f0; color: #1d2433; }
+    button.danger { background: #b42318; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    pre { background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 13px; white-space: pre-wrap; word-break: break-all; }
+    .jwt span:nth-child(1) { color: #fb7185; } .jwt span:nth-child(2) { color: #c084fc; } .jwt span:nth-child(3) { color: #38bdf8; }
+    .status { font-weight: 600; }
+    .ok { color: #067647; } .err { color: #b42318; }
+    table { width: 100%; border-collapse: collapse; }
+    td, th { padding: 6px; border-bottom: 1px solid #eef0f4; text-align: left; }
+    .wide { grid-column: 1 / -1; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Реєстрація та авторизація з JWT</strong>
+    <span>Туболев М. Р., ІП-34, варіант 16 · exp = 76 с</span>
+  </header>
+  <main>
+    <section>
+      <h2>Реєстрація</h2>
+      <form id="register">
+        <input name="username" placeholder="Логін" required>
+        <input name="password" type="password" placeholder="Пароль (≥ 6 символів)" required>
+        <button>Зареєструватися</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Вхід</h2>
+      <form id="login">
+        <input name="username" placeholder="Логін" required>
+        <input name="password" type="password" placeholder="Пароль" required>
+        <button>Увійти</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Запити з токеном</h2>
+      <div class="row">
+        <button data-get="/api/profile">Профіль</button>
+        <button data-get="/api/user/notes">Дія user</button>
+        <button data-get="/api/admin/users">Дія admin</button>
+        <button class="secondary" id="logout">Вийти</button>
+      </div>
+      <p class="status" id="status">Не авторизовано</p>
+    </section>
+
+    <section class="wide">
+      <h2>Токен <small id="ttl"></small></h2>
+      <pre class="jwt" id="token">—</pre>
+      <div class="row" style="align-items: flex-start">
+        <div style="flex: 1; min-width: 260px"><strong>Header</strong><pre id="header">—</pre></div>
+        <div style="flex: 2; min-width: 260px"><strong>Payload</strong><pre id="payload">—</pre></div>
+      </div>
+    </section>
+
+    <section class="wide">
+      <h2>Відповідь сервера</h2>
+      <pre id="response">—</pre>
+    </section>
+
+    <section class="wide" id="admin" hidden>
+      <h2>Панель адміністратора</h2>
+      <table><thead><tr><th>id</th><th>Логін</th><th>Роль</th><th>Створено</th><th></th></tr></thead><tbody id="users"></tbody></table>
+    </section>
+  </main>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    let token = localStorage.getItem("token");
+
+    function decodePart(part) {
+      const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
+      const json = decodeURIComponent(atob(base64).split("").map((c) => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""));
+      return JSON.parse(json);
+    }
+
+    function setStatus(text, ok) {
+      $("#status").textContent = text;
+      $("#status").className = `status ${ok ? "ok" : "err"}`;
+    }
+
+    async function api(method, url, body) {
+      const headers = { "Content-Type": "application/json" };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch(url, { method, headers, body: body && JSON.stringify(body) });
+      const data = response.status === 204 ? {} : await response.json();
+      $("#response").textContent = `${method} ${url} → ${response.status}\n\n${JSON.stringify(data, null, 2)}`;
+      if (!response.ok) setStatus(data.error, false);
+      return { ok: response.ok, data };
+    }
+
+    function renderToken() {
+      if (!token) {
+        ["#token", "#header", "#payload"].forEach((s) => ($(s).textContent = "—"));
+        $("#ttl").textContent = "";
+        $("#admin").hidden = true;
+        return;
+      }
+      const parts = token.split(".");
+      $("#token").replaceChildren(...parts.flatMap((part, i) => {
+        const span = document.createElement("span");
+        span.textContent = part;
+        return i < 2 ? [span, "."] : [span];
+      }));
+      $("#header").textContent = JSON.stringify(decodePart(parts[0]), null, 2);
+      const payload = decodePart(parts[1]);
+      $("#payload").textContent = JSON.stringify(payload, null, 2);
+      $("#admin").hidden = payload.role !== "admin";
+      if (payload.role === "admin") loadUsers();
+    }
+
+    setInterval(() => {
+      if (!token) return;
+      const { exp } = decodePart(token.split(".")[1]);
+      const left = Math.round(exp - Date.now() / 1000);
+      $("#ttl").textContent = left > 0 ? `· лишилось ${left} с` : "· прострочений";
+    }, 500);
+
+    function formData(form) {
+      return Object.fromEntries(new FormData(form));
+    }
+
+    $("#register").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const { ok } = await api("POST", "/api/register", formData(event.target));
+      if (ok) setStatus("Зареєстровано. Тепер увійдіть.", true);
+    });
+
+    $("#login").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const { ok, data } = await api("POST", "/api/login", formData(event.target));
+      if (!ok) return;
+      token = data.token;
+      localStorage.setItem("token", token);
+      setStatus(`Увійшли як ${data.user.username} (${data.user.role})`, true);
+      renderToken();
+    });
+
+    $("#logout").addEventListener("click", () => {
+      token = null;
+      localStorage.removeItem("token");
+      setStatus("Не авторизовано", false);
+      renderToken();
+    });
+
+    document.querySelectorAll("[data-get]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const { ok, data } = await api("GET", button.dataset.get);
+        if (ok) setStatus(data.message ?? "OK", true);
+      });
+    });
+
+    async function loadUsers() {
+      const { ok, data } = await api("GET", "/api/admin/users");
+      if (!ok) return;
+      $("#users").replaceChildren(...data.users.map((user) => {
+        const row = document.createElement("tr");
+        const cells = [user.id, user.username, null, user.createdAt, null].map((value) => {
+          const cell = document.createElement("td");
+          if (value !== null) cell.textContent = value;
+          return cell;
+        });
+
+        const select = document.createElement("select");
+        select.innerHTML = '<option value="user">user</option><option value="admin">admin</option>';
+        select.value = user.role;
+        select.addEventListener("change", async () => {
+          await api("PATCH", `/api/admin/users/${user.id}/role`, { role: select.value });
+          loadUsers();
+        });
+        cells[2].append(select);
+
+        const remove = document.createElement("button");
+        remove.className = "danger";
+        remove.textContent = "Видалити";
+        remove.addEventListener("click", async () => {
+          await api("DELETE", `/api/admin/users/${user.id}`);
+          loadUsers();
+        });
+        cells[4].append(remove);
+
+        row.append(...cells);
+        return row;
+      }));
+    }
+
+    renderToken();
+  </script>
+</body>
+</html>

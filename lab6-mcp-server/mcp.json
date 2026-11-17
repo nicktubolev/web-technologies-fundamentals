@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "contracts-db": {
+      "command": "/Users/mtubolev/Projects/uni/sem7-web/lab6-mcp-server/.venv/bin/python",
+      "args": ["/Users/mtubolev/Projects/uni/sem7-web/lab6-mcp-server/server.py"]
+    }
+  }
+}

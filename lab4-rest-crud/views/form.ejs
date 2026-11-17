@@ -1,0 +1,33 @@
+<%- include("partials/header") %>
+<form id="contract-form" data-id="<%= contract ? contract.id : '' %>" novalidate>
+  <label>Назва фірми-клієнта
+    <input name="clientCompany" value="<%= contract ? contract.clientCompany : '' %>">
+    <small class="field-error" data-for="clientCompany"></small>
+  </label>
+  <label>Вид договору
+    <select name="contractType">
+      <option value="">— оберіть —</option>
+      <% contractTypes.forEach((type) => { %>
+        <option <%= contract && contract.contractType === type ? 'selected' : '' %>><%= type %></option>
+      <% }) %>
+    </select>
+    <small class="field-error" data-for="contractType"></small>
+  </label>
+  <div class="row">
+    <label>Дата початку
+      <input type="date" name="startDate" value="<%= contract ? contract.startDate : '' %>">
+      <small class="field-error" data-for="startDate"></small>
+    </label>
+    <label>Дата закінчення
+      <input type="date" name="endDate" value="<%= contract ? contract.endDate : '' %>">
+      <small class="field-error" data-for="endDate"></small>
+    </label>
+  </div>
+  <p id="message" class="message error" hidden></p>
+  <div class="row">
+    <button><%= contract ? 'Зберегти зміни' : 'Додати' %></button>
+    <a class="button secondary" href="/contracts">Скасувати</a>
+  </div>
+</form>
+<script src="/form.js"></script>
+<%- include("partials/footer") %>
