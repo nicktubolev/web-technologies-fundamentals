@@ -1,4 +1,4 @@
-import { bullets, h, listing, numbered, p, placeholder, type LabReport } from "../blocks.ts";
+import { bullets, fig, h, listing, numbered, p, type LabReport } from "../blocks.ts";
 
 const BOT = "lab3-telegram-bot/bot.py";
 
@@ -40,10 +40,10 @@ export const lab3: LabReport = {
     listing("Реєстрація обробників і запуск (polling / webhook)", BOT, "def build_app", "def main"),
 
     h("4. Результати роботи"),
-    placeholder("Вставити скріншот: команда /start і меню бота", "Стартове повідомлення та меню"),
-    placeholder("Вставити скріншот: відповіді на пункти «Студент», «IT-технології», «Контакти»", "Інформаційні пункти меню"),
-    placeholder("Вставити скріншот: «Prompt AI» → запит (напр. «Що таке WebSocket?») → відповідь моделі", "Запит до AI та відповідь"),
-    placeholder("Вставити скріншот: Render → сервіс у статусі Live, логи з «Webhook mode on port …»", "Бот, розгорнутий на Render"),
+    fig("01-menu-info.png", "Команда /start, пункти меню «Студент» та «IT-технології»"),
+    fig("02-contacts.png", "Пункт меню «Контакти»"),
+    fig("03-ai.png", "Режим «Prompt AI»: запит і відповідь моделі, клавіатура меню"),
+    fig("04-render-logs.png", "Логи Render: бот запущено в режимі вебхука, сервіс у статусі Live"),
 
     h("5. Висновки"),
     p(
